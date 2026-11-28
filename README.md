@@ -97,6 +97,16 @@ To tuck part of a garment, select it and choose **Tuck** on mobile or **Partial 
 
 The collage controls rotate existing photos or cutouts. Photograph clothing upright before uploading; the editor does not reconstruct hidden fabric. Hats and jewelry have their own wardrobe categories.
 
+## 3D fitting room — Phase 1
+
+Open **Fitting room** for the browser-rendered reference avatar with real rigged T-shirt and trouser templates. Rotate/zoom, inspect front/back/sides, equip/remove templates and upload a personal rigged GLB. Avatar files and optional measurements are private to the signed-in account and persist through Supabase.
+
+**Setup:** apply [`supabase/migrations/20261128_fitting_room.sql`](supabase/migrations/20261128_fitting_room.sql) once after the normal schema, including on fresh projects. It creates a separate private avatar bucket and owner-protected metadata table. The existing clothing image bucket and outfit schema are unchanged.
+
+Personal GLBs must use metres/Y-up, embed textures and stay within 15 MiB. Template attachment requires matching the supplied MakeHuman game-engine skeleton/rest pose; incompatible rigged avatars can be viewed but cannot equip these templates. See the [model guide and asset licences](public/fitting-room/ASSETS.md) and [setup/live verification guide](docs/fitting-room/README.md).
+
+This first increment does **not** convert wardrobe photos into 3D garments, infer body measurements, predict accurate fit or save 3D outfits. Existing wardrobe items and saved looks remain available in 2D. Photo-region texture generation, fitting/collision correction and additional garments are subsequent increments. All 3D rendering/parsing is client-side; no paid API, GPU service or running local computer is required. Free hosting/storage availability and quotas still apply.
+
 ## Validation
 
 ```sh
@@ -139,7 +149,7 @@ Storage and PostgreSQL writes cannot be one transaction. Replacements upload fir
 1. Import the repository into Vercel as a **Next.js** project. Use Node.js **22.18+** (Node 24 is recommended), `npm install` for installation and `npm run build` for the build command. The repository’s `vercel.json` sets the build command to `npm run build` so asset preparation runs. Keep Next.js’s default output settings. Build setup prepares pinned, checksum-verified model and matching WASM assets; the build environment needs network access for uncached assets.
 2. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the intended Vercel environment(s), using the project’s public publishable or legacy anon key. Never use a secret/service-role key. Public variables are embedded during the build, so rebuild when changing them.
 3. In Supabase **Authentication → URL Configuration**, set Site URL to the exact production HTTPS origin and allow that origin plus its `/?recovery=1` URL. Add only the specific preview origins you intend to use for authentication; configure corresponding Vercel preview variables if needed. Preserve localhost redirects for local development.
-4. Verify the Supabase schema is initialized. Existing installations need the expanded-outfits migration described above if it has not already been applied. This browser-processing update requires **no additional database migration**.
+4. Verify the Supabase schema is initialized. Existing installations need the expanded-outfits migration described above if it has not already been applied. Photo processing itself needs no migration. To save personal 3D avatars, also apply [`supabase/migrations/20261128_fitting_room.sql`](supabase/migrations/20261128_fitting_room.sql) once after the base schema (on fresh and existing projects).
 5. Deploy, then test authentication, password recovery, real browser background removal, keep-background saving, accepted-photo uploads and outfit export against the production origin. Check a phone and desktop browser, including the first model download and failure/retry paths.
 
 Vercel serves the web app and static model/runtime assets; inference runs on the visitor’s device. There are no Python workers, child processes, separately hosted model services or extraction API routes to configure. This repository change prepares deployment compatibility; it does not itself create or deploy a Vercel project. Review Vercel and Supabase usage quotas for your audience. Model/runtime downloads count toward static-asset traffic.
@@ -158,6 +168,8 @@ For another Node.js host, use `npm install`, `npm run build`, then `npm start`, 
 - `src/app/globals.css`: responsive design system and page layouts.
 - `src/components/outfit-collage.tsx`: collage preview, pointer/keyboard editing and PNG export.
 - `src/lib/outfit-layout.ts`: placement, bounds and browser layout storage.
+- `src/components/fitting-room.tsx` and `fitting-room-viewer.tsx`: private avatar management and lazy browser 3D view.
+- `src/lib/fitting-room-model.ts`: GLB limits, template registry and occlusion helpers.
 - `src/lib/supabase.ts`: browser client, shared models and photo preparation.
 - `src/lib/clothing-cutout.ts`: mask application, transparency and cropping.
 - `scripts/`: browser model/runtime asset preparation.

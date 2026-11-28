@@ -1689,3 +1689,115 @@ button.collage-piece:hover:not(:disabled) {
   align-items: stretch;
   gap: 2px;
 }
+
+/* Fitting-room code and models load only on entering this view. */
+.fitting-intro {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.fitting-intro p {
+  flex: 1;
+}
+.fitting-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.fitting-stage {
+  min-width: 0;
+  position: sticky;
+  top: 20px;
+}
+.fitting-canvas {
+  width: 100%;
+  height: min(64dvh, 650px);
+  min-height: 300px;
+  background: #efede5;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.fitting-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.fitting-camera,
+.fitting-equipment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 12px;
+}
+.fitting-camera button {
+  min-height: 44px;
+  padding: 8px 12px;
+}
+.fitting-equipment button[aria-pressed="true"] {
+  background: var(--olive);
+  color: white;
+}
+.fitting-panel {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.fitting-panel section,
+.fitting-panel > details {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.fitting-panel summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 10px;
+}
+.fitting-panel p,
+.fitting-intro p {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.fitting-panel .form-row {
+  margin-top: 16px;
+}
+.avatar-measurements {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.fitting-wardrobe {
+  display: grid;
+  gap: 6px;
+  max-height: 280px;
+  overflow: auto;
+}
+@media (max-width: 760px) {
+  .fitting-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fitting-intro {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .fitting-stage {
+    position: static;
+  }
+  .fitting-canvas {
+    height: 48dvh;
+    min-height: 280px;
+  }
+  .mobile-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .mobile-nav .nav-link {
+    min-width: 0;
+    padding-inline: 2px;
+    font-size: 10px;
+  }
+}

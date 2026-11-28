@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -47,7 +49,11 @@ import {
   type PhotoChoice,
 } from "@/components/photo-preparation";
 
-type View = "wardrobe" | "studio" | "saved" | "add";
+const FittingRoom = dynamic(() => import("@/components/fitting-room"), {
+  ssr: false,
+  loading: () => <p role="status">Opening the fitting room…</p>,
+});
+type View = "wardrobe" | "studio" | "saved" | "add" | "fitting";
 type Selection = string[];
 const message = (error: unknown) =>
   error instanceof Error
@@ -564,6 +570,7 @@ function Wardrobe({ user }: { user: User }) {
   const nav = [
     { id: "wardrobe" as View, label: "My wardrobe", Icon: Grid2X2 },
     { id: "studio" as View, label: "Outfit studio", Icon: Layers },
+    { id: "fitting" as View, label: "Fitting room", Icon: Shirt },
     { id: "saved" as View, label: "Saved outfits", Icon: Bookmark },
     { id: "add" as View, label: "Add clothing", Icon: Plus },
   ];
@@ -624,20 +631,24 @@ function Wardrobe({ user }: { user: User }) {
                 ? "My wardrobe"
                 : view === "studio"
                   ? "The outfit studio"
-                  : view === "saved"
-                    ? "Saved outfits"
-                    : editing
-                      ? "A little refresh"
-                      : "Something to add"}
+                  : view === "fitting"
+                    ? "Your fitting room"
+                    : view === "saved"
+                      ? "Saved outfits"
+                      : editing
+                        ? "A little refresh"
+                        : "Something to add"}
             </h1>
             <p className="subtitle">
               {view === "wardrobe"
                 ? `${items.length} pieces. Endless possibilities.`
                 : view === "studio"
                   ? "Bring your favorites together. Make it yours."
-                  : view === "saved"
-                    ? `${outfits.length} looks, ready for another day.`
-                    : "Give a favorite piece its own place."}
+                  : view === "fitting"
+                    ? "Explore your avatar in 3D."
+                    : view === "saved"
+                      ? `${outfits.length} looks, ready for another day.`
+                      : "Give a favorite piece its own place."}
             </p>
           </div>
           <div className="header-actions">
@@ -680,6 +691,24 @@ function Wardrobe({ user }: { user: User }) {
         )}
         {loading ? (
           <div className="loading">Gathering your favorites…</div>
+        ) : view === "fitting" ? (
+          <FittingRoom
+            userId={user.id}
+            items={items}
+            outfits={outfits}
+            on2D={(ids, outfitId) => {
+              if (ids) {
+                setSelection(ids);
+                setLayout(outfitId ? savedLayouts[outfitId] || {} : {});
+                setActiveId(ids[0]);
+                const outfit = outfits.find((outfit) => outfit.id === outfitId);
+                setOutfitName(
+                  outfit ? `${outfit.name} — copy`.slice(0, 100) : "",
+                );
+              }
+              navigate("studio");
+            }}
+          />
         ) : view === "wardrobe" ? (
           <>
             <div className="wardrobe-toolbar">

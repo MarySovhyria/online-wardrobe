@@ -73,6 +73,10 @@
   .adjustment {
     min-width: 0;
   }
+  .adjustment :global(.tuck-controls) {
+    padding-top: 6px;
+    padding-bottom: 14px;
+  }
   .adjustment label {
     display: flex;
     align-items: center;

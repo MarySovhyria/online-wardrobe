@@ -89,6 +89,8 @@ Open **Outfit studio** and select pieces from your wardrobe; you can select seve
 
 On mobile, all seven category buttons sit beside the outfit board. Choose one to open a bottom-sheet picker; its clothing list scrolls independently and supports multiple pieces. Select a piece to use the nearby Rotate, Size and Actions controls while watching the board. The photo editor also keeps its preview visible while adjusting lighting.
 
+To tuck part of a garment, select it and choose **Tuck** on mobile or **Partial tuck** on desktop. Choose **Left side in front** or **Right side in front**, then adjust the **Divider** slider. The rest sits behind the outfit; both portions move, rotate and resize together. Choose **No tuck** to restore normal layering. The split follows the garment’s rotated box and is retained in browser-local saved layouts and PNG exports. This creates overlap without generating folds or fabric.
+
 **Download PNG** exports a 1600 × 2240 image on a white background, using the same positions, rotation, size, and layer order as the preview. Selection outlines and editing controls are omitted. Downloads need access to the signed clothing photo URLs; refresh the wardrobe if a photo has expired.
 
 **Save outfit** saves the clothing selection to Supabase and its composition to this browser's local storage, scoped to your account and outfit ID. Reopening a saved outfit here restores the composition; other browsers use the default arrangement. Clearing browser data also removes custom arrangements. Keep a PNG for a portable copy. Existing databases require the expanded-outfits migration described above.

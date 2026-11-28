@@ -29,8 +29,10 @@ import {
 } from "@/lib/supabase";
 
 import { OutfitCollage, downloadCollage } from "@/components/outfit-collage";
+import { TuckControls } from "@/components/tuck-controls";
 import { MobileOutfitTools } from "@/components/mobile-outfit-tools";
 import {
+  moveLayer,
   poseFor,
   itemPose,
   hasOuterwear,
@@ -828,6 +830,11 @@ function Wardrobe({ user }: { user: User }) {
                       layout={layout}
                       active={activeId}
                       onSelect={setActiveId}
+                      onLayer={(id, direction) =>
+                        setLayout((previous) =>
+                          moveLayer(collageItems, previous, id, direction),
+                        )
+                      }
                       onChange={updatePose}
                     />
                   </div>
@@ -974,6 +981,31 @@ function Wardrobe({ user }: { user: User }) {
                         >
                           Reset piece
                         </button>
+                        <TuckControls
+                          pose={activePose}
+                          onChange={(pose) => updatePose(activePiece.id, pose)}
+                        />
+                        {([-1, 1] as const).map((direction) => (
+                          <button
+                            type="button"
+                            className="button secondary"
+                            key={direction}
+                            onClick={() =>
+                              setLayout((previous) =>
+                                moveLayer(
+                                  collageItems,
+                                  previous,
+                                  activePiece.id,
+                                  direction,
+                                ),
+                              )
+                            }
+                          >
+                            {direction === 1
+                              ? "Forward one layer"
+                              : "Back one layer"}
+                          </button>
+                        ))}
                       </div>
                     </div>
                   )}

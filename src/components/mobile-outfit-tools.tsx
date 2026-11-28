@@ -8,6 +8,7 @@ import {
   type Clothing,
 } from "../lib/supabase";
 import type { Pose } from "../lib/outfit-layout";
+import { TuckControls } from "./tuck-controls";
 import styles from "./mobile-outfit-tools.module.css";
 
 type Props = {
@@ -47,7 +48,9 @@ export function MobileOutfitTools(props: Props) {
     disabled,
   } = props;
   const [open, setOpen] = useState(false);
-  const [tool, setTool] = useState<"rotate" | "size" | "actions">("rotate");
+  const [tool, setTool] = useState<"rotate" | "size" | "tuck" | "actions">(
+    "rotate",
+  );
   const dialog = useRef<HTMLDialogElement>(null);
   const pieceList = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -118,11 +121,9 @@ export function MobileOutfitTools(props: Props) {
           <span>Choose a category below to add pieces.</span>
         )}
       </div>
-      <div
-        className={`${styles.controls} ${tool === "rotate" ? styles.rotateControls : ""}`}
-      >
+      <div className={`${styles.controls} ${styles.rotateControls}`}>
         <div className={styles.tools} aria-label="Adjust selected piece">
-          {(["rotate", "size", "actions"] as const).map((value) => (
+          {(["rotate", "size", "tuck", "actions"] as const).map((value) => (
             <button
               type="button"
               key={value}
@@ -134,7 +135,9 @@ export function MobileOutfitTools(props: Props) {
                 ? "Rotate"
                 : value === "size"
                   ? "Size"
-                  : "Actions"}
+                  : value === "tuck"
+                    ? "Tuck"
+                    : "Actions"}
             </button>
           ))}
           {tool === "rotate" &&
@@ -194,6 +197,13 @@ export function MobileOutfitTools(props: Props) {
               />
               <output>{Math.round(activePose.scale * 100)}%</output>
             </label>
+          )}
+          {tool === "tuck" && (
+            <TuckControls
+              pose={activePose}
+              disabled={disabled || !activeId}
+              onChange={(pose) => activeId && onPose(activeId, pose)}
+            />
           )}
           {tool === "actions" && (
             <div className={styles.actions}>

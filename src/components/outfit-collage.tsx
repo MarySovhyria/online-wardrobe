@@ -1,8 +1,11 @@
 "use client";
-import { useRef } from "react";
+import { ArrowUp, ArrowDown } from "lucide-react";
+import { useRef, useState } from "react";
 import type { Clothing } from "@/lib/supabase";
 import {
   orderedItems,
+  renderPieces,
+  tuckBounds,
   itemPose,
   hasOuterwear,
   frame,
@@ -16,6 +19,7 @@ type Props = {
   layout: Layout;
   active?: string;
   onSelect?: (slot: string) => void;
+  onLayer?: (id: string, direction: -1 | 1) => void;
   onChange?: (slot: string, pose: Pose) => void;
 };
 export function OutfitCollage({
@@ -24,7 +28,15 @@ export function OutfitCollage({
   active,
   onSelect,
   onChange,
+  onLayer,
 }: Props) {
+  const [popupId, setPopupId] = useState<string>();
+  const ordered = orderedItems(items, layout);
+  const popupItem = items.find(
+    (item) => item.id === active && item.id === popupId,
+  );
+  const popupPose = popupItem ? itemPose(popupItem, items, layout) : undefined;
+  const popupIndex = ordered.findIndex((item) => item.id === popupId);
   const board = useRef<HTMLDivElement>(null);
   const drag = useRef<{
     slot: string;
@@ -38,12 +50,23 @@ export function OutfitCollage({
       ref={board}
       className={`collage-board ${onChange ? "editable" : ""}`}
       aria-label="Outfit collage"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) setPopupId(undefined);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setPopupId(undefined);
+      }}
     >
-      {orderedItems(items).map((item) => {
+      {renderPieces(items, layout).map(({ item, front }) => {
         const slot = item.id;
+        const key = `${slot}-${front ? "front" : "back"}`;
         const box = frame(item.category, hasJacket);
         const pose = itemPose(item, items, layout);
+        const bounds = front && pose.tuck ? tuckBounds(pose.tuck) : undefined;
         const style = {
+          clipPath: bounds
+            ? `inset(0 ${100 - bounds[1]}% 0 ${bounds[0]}%)`
+            : undefined,
           left: `${pose.x}%`,
           top: `${pose.y}%`,
           width: `${box.width}%`,
@@ -61,12 +84,15 @@ export function OutfitCollage({
         return onChange ? (
           <button
             type="button"
-            key={slot}
+            key={key}
             className={`collage-piece ${active === slot ? "active" : ""}`}
             style={style}
             aria-label={`Position ${item.name}. Use arrow keys to move.`}
             aria-pressed={active === slot}
-            onClick={() => onSelect?.(slot)}
+            onClick={() => {
+              onSelect?.(slot);
+              setPopupId(slot);
+            }}
             onFocus={() => onSelect?.(slot)}
             onPointerDown={(event) => {
               if (event.button !== 0) return;
@@ -124,11 +150,41 @@ export function OutfitCollage({
             {picture}
           </button>
         ) : (
-          <span key={slot} className="collage-piece" style={style}>
+          <span key={key} className="collage-piece" style={style}>
             {picture}
           </span>
         );
       })}
+      {onLayer && popupItem && popupPose && (
+        <div
+          className="piece-layer-popup"
+          role="group"
+          aria-label={`Layer order for ${popupItem.name}`}
+          style={{
+            left: `clamp(52px, ${popupPose.x}%, calc(100% - 52px))`,
+            top: `clamp(28px, ${popupPose.y}%, calc(100% - 28px))`,
+          }}
+        >
+          <button
+            type="button"
+            aria-label="Bring forward one layer"
+            title="Bring forward one layer"
+            disabled={popupIndex === ordered.length - 1}
+            onClick={() => onLayer(popupItem.id, 1)}
+          >
+            <ArrowUp size={22} />
+          </button>
+          <button
+            type="button"
+            aria-label="Send backward one layer"
+            title="Send backward one layer"
+            disabled={popupIndex === 0}
+            onClick={() => onLayer(popupItem.id, -1)}
+          >
+            <ArrowDown size={22} />
+          </button>
+        </div>
+      )}
       {!items.length && (
         <div className="collage-empty">
           <span className="eyebrow">YOUR NEXT LOOK</span>
@@ -157,7 +213,7 @@ export async function downloadCollage(
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
   const hasJacket = hasOuterwear(items);
-  for (const item of orderedItems(items)) {
+  for (const { item, front } of renderPieces(items, layout)) {
     if (!item.url)
       throw new Error(
         "A clothing photo is unavailable. Refresh the wardrobe and try again.",
@@ -183,7 +239,21 @@ export async function downloadCollage(
         (pose.y / 100) * canvas.height,
       );
       context.rotate((pose.rotation * Math.PI) / 180);
-      context.scale(pose.scale * (pose.flip ? -1 : 1), pose.scale);
+      context.scale(pose.scale, pose.scale);
+      if (front && pose.tuck) {
+        const [start, end] = tuckBounds(pose.tuck);
+        const width = (box.width / 100) * canvas.width;
+        const height = (box.height / 100) * canvas.height;
+        context.beginPath();
+        context.rect(
+          -width / 2 + (width * start) / 100,
+          -height / 2,
+          (width * (end - start)) / 100,
+          height,
+        );
+        context.clip();
+      }
+      context.scale(pose.flip ? -1 : 1, 1);
       context.drawImage(
         image,
         (-image.width * fit) / 2,

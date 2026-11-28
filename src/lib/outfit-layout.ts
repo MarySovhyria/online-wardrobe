@@ -6,6 +6,8 @@ export type Pose = {
   scale: number;
   rotation: number;
   flip: boolean;
+  layer?: number;
+  tuck?: { side: "left" | "right"; split: number };
 };
 export type Layout = Partial<Record<string, Pose>>;
 export const drawOrder: Slot[] = [
@@ -69,6 +71,18 @@ export function poseFor(
     scale,
     rotation,
     flip: value?.flip === true,
+    ...(value?.tuck &&
+    (value.tuck.side === "left" || value.tuck.side === "right")
+      ? {
+          tuck: {
+            side: value.tuck.side,
+            split: clamp(finite(value.tuck.split, 50), 0, 100),
+          },
+        }
+      : {}),
+    ...(typeof value?.layer === "number" && Number.isFinite(value.layer)
+      ? { layer: value.layer }
+      : {}),
   };
 }
 type LayoutItem = { id: string; category: Slot };
@@ -78,10 +92,42 @@ export function hasOuterwear(items: readonly LayoutItem[]) {
   );
 }
 /** Stable layering shared by the interactive preview and PNG export. */
-export function orderedItems<T extends LayoutItem>(items: readonly T[]): T[] {
-  return [...items].sort(
+export function orderedItems<T extends LayoutItem>(
+  items: readonly T[],
+  layout: Layout = {},
+): T[] {
+  const defaults = [...items].sort(
     (a, b) => drawOrder.indexOf(a.category) - drawOrder.indexOf(b.category),
   );
+  const ranks = new Map(
+    defaults.map((item, index) => [
+      item.id,
+      itemPose(item, items, layout).layer ?? index,
+    ]),
+  );
+  return defaults.sort((a, b) => ranks.get(a.id)! - ranks.get(b.id)!);
+}
+/** Swap with exactly one neighboring piece, preserving all geometry. */
+export function moveLayer(
+  items: readonly LayoutItem[],
+  layout: Layout,
+  id: string,
+  direction: -1 | 1,
+): Layout {
+  const ordered = orderedItems(items, layout);
+  const index = ordered.findIndex((item) => item.id === id);
+  const next = index + direction;
+  if (index < 0 || next < 0 || next >= ordered.length) return layout;
+  [ordered[index], ordered[next]] = [ordered[next], ordered[index]];
+  return {
+    ...layout,
+    ...Object.fromEntries(
+      ordered.map((item, layer) => [
+        item.id,
+        { ...itemPose(item, items, layout), layer },
+      ]),
+    ),
+  };
 }
 /** Resolve independent item positions while preserving existing category-based layouts. */
 export function itemPose(
@@ -122,4 +168,23 @@ export function storeLayout(userId: string, outfitId: string, layout: Layout) {
   const all = readLayouts(userId);
   all[outfitId] = layout;
   localStorage.setItem(`wardrobe-layouts:${userId}`, JSON.stringify(all));
+}
+
+/** Tucked garments have a whole back copy and a clipped front copy. */
+export function renderPieces<T extends LayoutItem>(
+  items: readonly T[],
+  layout: Layout,
+) {
+  const ordered = orderedItems(items, layout);
+  const tucked = ordered.filter((item) => itemPose(item, items, layout).tuck);
+  return [
+    ...tucked.map((item) => ({ item, front: false })),
+    ...ordered
+      .filter((item) => !itemPose(item, items, layout).tuck)
+      .map((item) => ({ item, front: false })),
+    ...tucked.map((item) => ({ item, front: true })),
+  ];
+}
+export function tuckBounds(tuck: NonNullable<Pose["tuck"]>) {
+  return tuck.side === "left" ? [0, tuck.split] : [tuck.split, 100];
 }

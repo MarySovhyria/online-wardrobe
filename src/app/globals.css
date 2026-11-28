@@ -1623,3 +1623,69 @@ button.collage-piece:hover:not(:disabled) {
     scroll-margin-top: calc(25dvh + 80px);
   }
 }
+
+/* Touch layer controls stay above the clothing, without altering its layer. */
+.piece-layer-popup {
+  display: none;
+}
+@media (max-width: 760px) {
+  .piece-layer-popup {
+    position: absolute;
+    z-index: 10;
+    display: flex;
+    transform: translate(-50%, -50%);
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface, #faf9f6);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+  }
+  .piece-layer-popup button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--olive);
+    touch-action: manipulation;
+  }
+  .piece-layer-popup button:disabled {
+    opacity: 0.3;
+  }
+}
+
+.tuck-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+.tuck-controls label {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  font-size: 12px;
+}
+.tuck-controls select {
+  min-height: 44px;
+  width: 100%;
+  font-size: 12px;
+}
+.tuck-controls input[type="range"] {
+  min-height: 44px;
+  width: 100%;
+  margin: 0;
+}
+.tuck-controls output {
+  display: inline;
+}
+
+.tuck-controls label {
+  align-items: stretch;
+  gap: 2px;
+}

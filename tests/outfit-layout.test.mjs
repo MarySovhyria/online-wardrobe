@@ -9,6 +9,9 @@ import {
   storeLayout,
   itemPose,
   orderedItems,
+  moveLayer,
+  renderPieces,
+  tuckBounds,
   hasOuterwear,
 } from "../src/lib/outfit-layout.ts";
 
@@ -139,4 +142,86 @@ test("repeat placement is deterministic and remains within the board for every c
       assert.ok(pose.y + (box.height * pose.scale) / 2 <= 100);
     }
   }
+});
+
+test("layer controls swap exactly one neighbor and retain geometry through save and edits", () => {
+  const items = [
+    { id: "coat", category: "jacket" },
+    { id: "pants", category: "bottom" },
+    { id: "shirt", category: "top" },
+    { id: "ring", category: "jewelry" },
+  ];
+  const original = {
+    shirt: poseFor("top", true, { rotation: 25, flip: true }),
+  };
+  const behind = moveLayer(items, original, "shirt", -1);
+  assert.deepEqual(
+    orderedItems(items, behind).map((item) => item.id),
+    ["coat", "shirt", "pants", "ring"],
+  );
+  assert.equal(itemPose(items[2], items, behind).rotation, 25);
+  assert.equal(itemPose(items[2], items, behind).flip, true);
+  const restored = JSON.parse(JSON.stringify(behind));
+  restored.shirt = poseFor("top", true, { ...restored.shirt, x: 60 });
+  assert.deepEqual(
+    orderedItems(items, restored).map((item) => item.id),
+    ["coat", "shirt", "pants", "ring"],
+  );
+  assert.deepEqual(
+    orderedItems(items, moveLayer(items, behind, "shirt", 1)).map(
+      (item) => item.id,
+    ),
+    ["coat", "pants", "shirt", "ring"],
+  );
+  assert.equal(moveLayer(items, behind, "coat", -1), behind);
+  assert.equal(moveLayer(items, behind, "ring", 1), behind);
+});
+
+test("partial tuck renders one linked back copy and a clipped front above other pieces", () => {
+  const items = [
+    { id: "shirt", category: "top" },
+    { id: "jumper", category: "cardigan" },
+  ];
+  const layout = {
+    shirt: poseFor("top", true, {
+      rotation: 45,
+      flip: true,
+      tuck: { side: "left", split: 35 },
+    }),
+  };
+  assert.deepEqual(
+    renderPieces(items, layout).map(({ item, front }) => [item.id, front]),
+    [
+      ["shirt", false],
+      ["jumper", false],
+      ["shirt", true],
+    ],
+  );
+  assert.deepEqual(tuckBounds(layout.shirt.tuck), [0, 35]);
+  assert.deepEqual(tuckBounds({ side: "right", split: 35 }), [35, 100]);
+  const restored = JSON.parse(JSON.stringify(layout));
+  assert.deepEqual(itemPose(items[0], items, restored).tuck, {
+    side: "left",
+    split: 35,
+  });
+  const moved = poseFor("top", true, {
+    ...restored.shirt,
+    x: 60,
+    rotation: -30,
+  });
+  assert.deepEqual(moved.tuck, layout.shirt.tuck);
+  assert.equal(moved.flip, true);
+  assert.equal(
+    poseFor("top", true, { tuck: { side: "right", split: 500 } }).tuck.split,
+    100,
+  );
+  assert.equal(
+    poseFor("top", true, { tuck: { side: "left", split: NaN } }).tuck.split,
+    50,
+  );
+  assert.equal(
+    poseFor("top", true, { tuck: { side: "invalid", split: 30 } }).tuck,
+    undefined,
+  );
+  assert.equal(renderPieces(items, {}).length, 2);
 });
